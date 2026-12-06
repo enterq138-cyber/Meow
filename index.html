@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>周末帮 v2 · 大学生周末兼职撮合平台（双端）</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#ffffff; --ink:#2b2f3a; --sub:#7a8195;
+    --primary:#6366f1; --primary-soft:#eef0ff;
+    --ok:#22c55e; --warn:#f59e0b; --line:#eceef4; --heart:#e5484d;
+    --radius:16px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;}
+  body{background:linear-gradient(135deg,#eef1fb 0%,#f7f0f6 100%);min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:32px 16px;color:var(--ink);}
+  .stage{display:flex;gap:36px;align-items:flex-start;max-width:1080px;width:100%;justify-content:center;}
+  /* ===== 左侧产品说明 ===== */
+  .intro{width:360px;flex-shrink:0;padding-top:8px;}
+  .intro h1{font-size:24px;margin-bottom:6px;}
+  .intro h1 span{color:var(--primary);}
+  .intro .slogan{color:var(--sub);font-size:14px;margin-bottom:18px;}
+  .intro .block{background:var(--card);border-radius:var(--radius);padding:16px 18px;margin-bottom:14px;box-shadow:0 4px 18px rgba(80,90,140,.08);}
+  .intro .block h3{font-size:15px;margin-bottom:10px;}
+  .bridge{display:flex;align-items:center;gap:6px;font-size:11.5px;text-align:center;}
+  .bridge .b{flex:1;background:#f4f6fa;border-radius:10px;padding:9px 4px;color:#5a6072;}
+  .bridge .b.mid{background:var(--primary);color:#fff;font-weight:700;}
+  .bridge .arr{color:var(--primary);font-size:13px;}
+  .bridge-cap{font-size:11.5px;color:var(--sub);margin-top:9px;line-height:1.6;}
+  .arch{display:flex;flex-direction:column;gap:8px;}
+  .arch .row{display:flex;gap:8px;}
+  .arch .cell{flex:1;background:var(--primary-soft);color:#4b50c9;border-radius:10px;padding:9px 10px;font-size:12.5px;text-align:center;font-weight:600;}
+  .arch .cell small{display:block;font-weight:400;color:#7d82d6;font-size:11px;margin-top:3px;}
+  .arch .engine{background:linear-gradient(90deg,#eef0ff,#fdeef5);color:#5b4fc0;}
+  .feature li{list-style:none;font-size:13px;color:#4a5065;padding:4px 0;display:flex;gap:8px;align-items:flex-start;line-height:1.55;}
+  .feature li::before{content:"✦";color:var(--primary);font-size:11px;margin-top:2px;}
+  .formula{font-size:12.5px;background:#f4f6ff;border-radius:10px;padding:10px 12px;color:#4b50c9;line-height:1.7;}
+  @media (max-width:980px){.intro{display:none;}}
+  /* ===== 手机框架 ===== */
+  .phone{width:400px;height:800px;background:#0f1222;border-radius:44px;padding:12px;box-shadow:0 24px 60px rgba(40,50,100,.25);flex-shrink:0;}
+  .screen{width:100%;height:100%;background:var(--bg);border-radius:34px;overflow:hidden;position:relative;display:flex;flex-direction:column;}
+  .statusbar{height:34px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;color:#333;flex-shrink:0;}
+  .app{flex:1;overflow:hidden;display:flex;flex-direction:column;position:relative;}
+  /* ===== 顶部 ===== */
+  .topbar{padding:6px 18px 12px;flex-shrink:0;}
+  .toprow{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .loc{display:flex;align-items:center;gap:6px;font-weight:700;font-size:16px;white-space:nowrap;}
+  .loc small{color:var(--sub);font-weight:400;font-size:11px;}
+  .rolebtn{border:1px solid var(--primary);background:#fff;color:var(--primary);border-radius:16px;padding:5px 11px;font-size:11px;cursor:pointer;white-space:nowrap;}
+  .search{margin-top:10px;background:#fff;border-radius:22px;padding:9px 14px;display:flex;align-items:center;gap:8px;color:var(--sub);font-size:13px;box-shadow:0 2px 10px rgba(80,90,140,.06);}
+  .search input{border:none;outline:none;background:transparent;flex:1;font-size:13px;color:var(--ink);}
+  /* ===== 页面容器 ===== */
+  .pages{flex:1;overflow:hidden;position:relative;}
+  .page{position:absolute;inset:0;overflow-y:auto;padding:0 16px 90px;display:none;}
+  .page.active{display:block;}
+  .page::-webkit-scrollbar{display:none;}
+  /* ===== 地图 ===== */
+  .mapwrap{position:relative;border-radius:var(--radius);overflow:hidden;box-shadow:0 4px 18px rgba(80,90,140,.1);}
+  .mapwrap svg{display:block;width:100%;}
+  .map-legend{position:absolute;top:10px;left:10px;background:rgba(255,255,255,.92);border-radius:10px;padding:6px 10px;font-size:10.5px;color:#555;line-height:1.7;box-shadow:0 2px 8px rgba(0,0,0,.06);}
+  .map-legend b{font-size:11px;color:var(--ink);}
+  .pin{cursor:pointer;}
+  .pin circle.body{stroke:#fff;stroke-width:2.5;transition:.2s;}
+  .pin.selected circle.body{stroke:var(--primary);stroke-width:4;}
+  .pin text.emoji{font-size:13px;pointer-events:none;}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{flex-shrink:0;padding:6px 13px;border-radius:18px;background:#fff;font-size:12.5px;color:#555;cursor:pointer;border:1px solid var(--line);}
+  .chip.on{background:var(--primary);color:#fff;border-color:var(--primary);}
+  /* ===== 卡片 ===== */
+  .jobcard{background:#fff;border-radius:var(--radius);padding:14px;margin-top:12px;box-shadow:0 2px 12px rgba(80,90,140,.07);cursor:pointer;transition:.15s;position:relative;}
+  .jobcard:active{transform:scale(.985);}
+  .jc-top{display:flex;gap:10px;align-items:center;}
+  .logo{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;overflow:hidden;}
+  .logo img{width:100%;height:100%;object-fit:cover;}
+  .jc-top .info{flex:1;min-width:0;}
+  .jc-top .info b{font-size:14.5px;display:flex;align-items:center;gap:6px;}
+  .jc-top .info span{font-size:12px;color:var(--sub);display:block;margin-top:2px;}
+  .badge{font-size:10px;padding:1.5px 7px;border-radius:8px;background:#eefaf3;color:#18a058;font-weight:600;flex-shrink:0;}
+  .badge.vip{background:#fff4e5;color:#d97706;}
+  .score{flex-shrink:0;text-align:center;}
+  .score b{color:var(--primary);font-size:16px;}
+  .score span{display:block;font-size:10px;color:var(--sub);}
+  .jc-meta{display:flex;gap:8px;margin-top:10px;font-size:11.5px;color:#5a6072;flex-wrap:wrap;}
+  .jc-meta .m{background:#f4f6fa;border-radius:8px;padding:4px 9px;}
+  .jc-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;}
+  .pay{color:#e8590c;font-weight:800;font-size:16px;}
+  .pay small{font-size:10.5px;font-weight:400;color:#a0a5b5;}
+  .acts{display:flex;gap:8px;align-items:center;}
+  .btn-mini{background:var(--primary);color:#fff;border:none;border-radius:16px;padding:7px 16px;font-size:12.5px;cursor:pointer;white-space:nowrap;}
+  .btn-mini.ghost{background:var(--primary-soft);color:var(--primary);}
+  .fav-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#fff;color:#aab0c0;font-size:16px;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;}
+  .fav-btn.on{background:#fff0f3;border-color:#ffb3c1;color:var(--heart);}
+  .sectitle{font-size:15px;font-weight:700;margin:18px 0 4px;display:flex;justify-content:space-between;align-items:center;}
+  .sectitle span{font-size:11.5px;color:var(--sub);font-weight:400;}
+  .notice{background:#f0f1ff;border-radius:12px;padding:10px 12px;font-size:11.5px;color:#5b5f9e;line-height:1.6;margin-top:12px;}
+  /* ===== 底部抽屉 ===== */
+  .sheet-mask{position:absolute;inset:0;background:rgba(20,25,50,.35);opacity:0;pointer-events:none;transition:.25s;z-index:20;}
+  .sheet-mask.show{opacity:1;pointer-events:auto;}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;z-index:21;transform:translateY(105%);transition:.3s cubic-bezier(.3,.9,.4,1);max-height:76%;overflow-y:auto;padding:10px 18px 22px;}
+  .sheet.show{transform:translateY(0);}
+  .sheet::-webkit-scrollbar{display:none;}
+  .grab{width:40px;height:4px;background:#dfe2ec;border-radius:2px;margin:4px auto 14px;}
+  .m-head{display:flex;gap:12px;align-items:center;}
+  .m-head .logo{width:52px;height:52px;font-size:26px;border-radius:14px;}
+  .m-head h3{font-size:17px;display:flex;align-items:center;gap:6px;}
+  .m-head p{font-size:12px;color:var(--sub);margin-top:3px;}
+  .m-tags{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;}
+  .m-tags .t{font-size:11px;background:#f4f6fa;color:#5a6072;border-radius:8px;padding:4px 9px;}
+  .m-tags .t.hl{background:#fff4e5;color:#d97706;}
+  .info-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-top:14px;}
+  .ig-item{display:flex;gap:10px;font-size:12.5px;background:#f8f9fc;border-radius:10px;padding:9px 12px;align-items:flex-start;line-height:1.55;}
+  .ig-item .ic{flex-shrink:0;}
+  .ig-item b{color:var(--ink);}
+  .ig-item span{color:#5a6072;}
+  .ig-item .copy{margin-left:auto;color:var(--primary);font-size:11px;cursor:pointer;flex-shrink:0;}
+  /* ===== 底部导航 ===== */
+  .tabbar{position:absolute;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);display:flex;padding:8px 6px 18px;z-index:10;box-shadow:0 -4px 16px rgba(80,90,140,.06);}
+  .tab{flex:1;text-align:center;font-size:10.5px;color:#9aa0b0;cursor:pointer;}
+  .tab .ti{font-size:20px;display:block;margin-bottom:2px;}
+  .tab.on{color:var(--primary);font-weight:700;}
+  .cnt{background:#e8590c;color:#fff;border-radius:8px;padding:0 5px;font-size:9px;}
+  /* ===== 弹窗 ===== */
+  .modal-mask{position:absolute;inset:0;background:rgba(20,25,50,.4);z-index:30;display:none;align-items:flex-end;justify-content:center;}
+  .modal-mask.show{display:flex;}
+  .modal{background:#fff;width:100%;max-height:84%;border-radius:24px 24px 0 0;overflow-y:auto;padding:16px 18px 26px;}
+  .modal::-webkit-scrollbar{display:none;}
+  .modal h3{font-size:17px;margin-bottom:4px;}
+  .modal .sub{font-size:12px;color:var(--sub);margin-bottom:12px;}
+  .close-x{position:absolute;right:16px;top:14px;font-size:18px;color:#999;cursor:pointer;}
+  .flow{display:flex;align-items:center;margin:16px 0 6px;}
+  .flow .step{flex:1;text-align:center;font-size:10.5px;color:var(--sub);position:relative;}
+  .flow .step .dot{width:22px;height:22px;border-radius:50%;background:#e7e9f2;color:#9aa0b0;display:flex;align-items:center;justify-content:center;margin:0 auto 5px;font-size:11px;}
+  .flow .step.done .dot{background:var(--ok);color:#fff;}
+  .flow .step.done{color:var(--ink);font-weight:600;}
+  .flow .step::after{content:"";position:absolute;top:11px;left:calc(50% + 14px);width:calc(100% - 28px);height:2px;background:#e7e9f2;}
+  .flow .step.done::after{background:var(--ok);}
+  .flow .step:last-child::after{display:none;}
+  /* ===== 表单 ===== */
+  .field{margin-top:12px;}
+  .field label{font-size:12.5px;color:#5a6072;display:block;margin-bottom:6px;}
+  .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;outline:none;background:#fff;color:var(--ink);}
+  .field textarea{resize:none;height:62px;}
+  .field input:focus,.field select:focus{border-color:var(--primary);}
+  .btn-main{width:100%;background:var(--primary);color:#fff;border:none;border-radius:14px;padding:13px;font-size:15px;font-weight:700;margin-top:18px;cursor:pointer;}
+  .btn-ghost{width:100%;background:#fff;color:var(--primary);border:1px solid var(--primary);border-radius:14px;padding:12px;font-size:14px;margin-top:10px;cursor:pointer;}
+  .upload{display:flex;gap:12px;align-items:center;background:#f8f9fc;border:1px dashed #c9cee0;border-radius:12px;padding:12px;cursor:pointer;}
+  .upload .preview{width:56px;height:56px;border-radius:12px;background:#eef0ff;display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden;flex-shrink:0;}
+  .upload .preview img{width:100%;height:100%;object-fit:cover;}
+  .upload .ut{font-size:12px;color:#5a6072;line-height:1.6;}
+  .upload .ut b{color:var(--primary);}
+  .upload input[type=file]{display:none;}
+  /* ===== 我的 / 商家工作台 ===== */
+  .profile{background:linear-gradient(135deg,#6366f1,#8b5cf6);border-radius:var(--radius);padding:20px;color:#fff;margin-top:14px;}
+  .profile.mer{background:linear-gradient(135deg,#f59e0b,#f97316);}
+  .profile .p-top{display:flex;align-items:center;gap:12px;}
+  .avatar{width:52px;height:52px;border-radius:50%;background:#fff3;display:flex;align-items:center;justify-content:center;font-size:24px;}
+  .profile h3{font-size:17px;}
+  .profile p{font-size:12px;opacity:.9;margin-top:3px;line-height:1.5;}
+  .p-stats{display:flex;margin-top:16px;background:#ffffff26;border-radius:12px;padding:10px 0;}
+  .p-stats div{flex:1;text-align:center;font-size:11px;opacity:.9;}
+  .p-stats b{font-size:16px;display:block;color:#fff;}
+  .skill{display:inline-block;font-size:11.5px;background:#ffffff2e;border-radius:8px;padding:4px 10px;margin:10px 6px 0 0;}
+  .cell{background:#fff;border-radius:var(--radius);margin-top:12px;padding:0 16px;}
+  .cell .row{display:flex;align-items:center;gap:12px;padding:14px 0;font-size:14px;border-bottom:1px solid var(--line);cursor:pointer;}
+  .cell .row:last-child{border-bottom:none;}
+  .cell .row .ic{font-size:18px;}
+  .cell .row .arr{margin-left:auto;color:#c0c4d2;font-size:14px;}
+  .statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;}
+  .statgrid .s{background:#fff;border-radius:12px;padding:10px 4px;text-align:center;box-shadow:0 2px 10px rgba(80,90,140,.06);}
+  .statgrid .s b{display:block;font-size:17px;color:var(--primary);}
+  .statgrid .s span{font-size:10.5px;color:var(--sub);}
+  .quick{display:flex;gap:8px;margin-top:12px;}
+  .quick button{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 6px;font-size:12.5px;color:var(--ink);cursor:pointer;}
+  /* 状态标签 */
+  .st{font-size:10.5px;padding:3px 9px;border-radius:9px;font-weight:600;white-space:nowrap;}
+  .st.s0{background:#fff4e5;color:#d97706;}
+  .st.s1{background:#e8f0ff;color:#3b6fe0;}
+  .st.s2{background:#eefaf3;color:#18a058;}
+  /* toast */
+  .toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%) translateY(20px);background:rgba(30,35,60,.9);color:#fff;padding:9px 18px;border-radius:20px;font-size:12.5px;opacity:0;transition:.3s;z-index:70;pointer-events:none;white-space:nowrap;max-width:90%;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .empty{text-align:center;color:var(--sub);font-size:13px;padding:50px 0;line-height:1.8;}
+  /* ===== 身份入口（第三方桥梁）===== */
+  .gateway{position:absolute;inset:0;background:linear-gradient(160deg,#f6f7ff 0%,#fff2f6 100%);z-index:60;border-radius:34px;display:flex;flex-direction:column;padding:44px 26px 26px;}
+  .gw-logo{width:60px;height:60px;border-radius:18px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 14px;}
+  .gateway h2{text-align:center;font-size:24px;}
+  .gw-slogan{text-align:center;font-size:13px;color:var(--sub);margin-top:6px;}
+  .gw-bridge{margin:18px 0 22px;background:#fff;border-radius:14px;padding:12px 14px;text-align:center;font-size:12px;color:#5a6072;box-shadow:0 2px 12px rgba(80,90,140,.07);}
+  .gw-bridge b{color:var(--primary);}
+  .gw-bridge .line{margin-top:5px;font-size:13px;font-weight:700;color:var(--ink);}
+  .portal{border-radius:18px;padding:18px;margin-bottom:12px;cursor:pointer;transition:.15s;display:flex;gap:14px;align-items:center;}
+  .portal:active{transform:scale(.98);}
+  .portal.stu{background:#fff;border:1.5px solid var(--primary);}
+  .portal.mer{background:#fff;border:1.5px solid #f7a94b;}
+  .portal .pi{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;}
+  .portal.stu .pi{background:var(--primary-soft);}
+  .portal.mer .pi{background:#fff3e2;}
+  .portal .pt b{font-size:15px;display:block;}
+  .portal .pt span{font-size:11.5px;color:var(--sub);display:block;margin-top:4px;line-height:1.5;}
+  .portal .go{margin-left:auto;color:#c0c4d2;font-size:20px;}
+  .gw-foot{margin-top:auto;text-align:center;font-size:11px;color:#9aa0b0;line-height:1.7;}
+</style>
+</head>
+<body>
+<div class="stage">
+  <!-- 左侧产品说明 -->
+  <div class="intro">
+    <h1>周末帮<span> · v2 双端版</span></h1>
+    <div class="slogan">第三方撮合平台：不招人、不打工，只做连接、认证与结算担保。</div>
+    <div class="block">
+      <h3>第三方平台 · 桥梁定位</h3>
+      <div class="bridge">
+        <div class="b">学生<br>找周末兼职</div><span class="arr">⇄</span>
+        <div class="b mid">周末帮<br>撮合 / 担保</div><span class="arr">⇄</span>
+        <div class="b">商家<br>发短期用工</div>
+      </div>
+      <div class="bridge-cap">平台居中持有双边数据：商家上传资料与岗位 → 审核后同步到学生端地图；学生报名 → 实时推送到商家端；商家确认 → 学生端进度同步。任一端的操作，另一端立刻可见。</div>
+    </div>
+    <div class="block">
+      <h3>产品架构</h3>
+      <div class="arch">
+        <div class="row">
+          <div class="cell">用户端<small>找活 · 收藏 · 报名 · 信用钱包</small></div>
+          <div class="cell">商家端<small>上传资料 · 发活 · 确认结算</small></div>
+        </div>
+        <div class="row"><div class="cell engine">撮合引擎<small>画像标签 × 距离 × 时段 × 信用加权 → 匹配度</small></div></div>
+        <div class="row">
+          <div class="cell">保障体系<small>实名认证 · 双向评价 · 平台审核</small></div>
+          <div class="cell">结算体系<small>日结担保 · 平台托管</small></div>
+        </div>
+      </div>
+    </div>
+    <div class="block">
+      <h3>撮合逻辑（匹配度怎么算）</h3>
+      <div class="formula">匹配度 = 时段重合度 40% + 步行可达距离 30% + 技能标签匹配 20% + 学生信用分 10%</div>
+    </div>
+    <div class="block">
+      <h3>核心功能设计</h3>
+      <ul class="feature">
+        <li><b>双端入口</b>：启动先选身份（用户端 / 商家端），顶部可随时切换</li>
+        <li><b>收藏夹</b>：看到合适的岗位先 ♡ 收藏，之后再报名，收藏夹可一键报名/取消</li>
+        <li><b>商家自主上传</b>：logo 图片、店铺名称、类别、地址、联系方式、营业时段、工作范围、地图落点、资质文件</li>
+        <li><b>桥梁同步</b>：商家提交资料/发布岗位 → 用户端地图与职位大厅即时出现；商家确认报名 → 学生端进度流同步</li>
+        <li><b>平台审核</b>：新商家标记「审核中」，模拟审核通过后才显示 ✓ 认证</li>
+      </ul>
+    </div>
+    <div class="block">
+      <h3>💡 演示动线（建议照这个走）</h3>
+      <ul class="feature">
+        <li>商家端：上传资料 → 平台审核 → 发布职位</li>
+        <li>切到用户端：地图上出现新商家 pin → 收藏岗位 → 报名</li>
+        <li>切回商家端：报名管理里确认学生 → 切回用户端看进度变为「已确认」</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 手机 -->
+  <div class="phone">
+    <div class="screen">
+      <div class="statusbar"><span>9:41</span><span>📶 5G ▩▮▮</span></div>
+      <div class="app">
+        <div class="topbar">
+          <div class="toprow">
+            <div class="loc" id="topLoc">📍 云溪大学 · 东门 <small>周边3km</small></div>
+            <button class="rolebtn" onclick="showGateway()">⇄ 切换身份</button>
+          </div>
+          <div class="search" id="searchWrap">🔍 <input id="searchBox" placeholder="搜职位 / 商家，如：奶茶、周六下午"></div>
+        </div>
+        <div class="pages">
+          <!-- ============ 用户端 ============ -->
+          <div class="page active" id="page-map">
+            <div class="notice">🤝 周末帮是第三方撮合平台：地图上所有商家均由商家端自主提交资料，经平台审核后展示。</div>
+            <div class="mapwrap" style="margin-top:12px">
+              <svg id="mapSvg" viewBox="0 0 800 520" xmlns="http://www.w3.org/2000/svg">
+                <rect width="800" height="520" fill="#eaf1ea"/>
+                <rect x="0" y="0" width="800" height="60" fill="#e3e9e0"/>
+                <rect x="60" y="80" width="150" height="80" rx="10" fill="#e0e7dd"/>
+                <rect x="440" y="90" width="130" height="70" rx="10" fill="#e0e7dd"/>
+                <rect x="620" y="150" width="140" height="90" rx="10" fill="#e0e7dd"/>
+                <rect x="450" y="380" width="120" height="80" rx="10" fill="#e0e7dd"/>
+                <rect x="100" y="430" width="140" height="70" rx="10" fill="#e0e7dd"/>
+                <ellipse cx="640" cy="460" rx="90" ry="46" fill="#bfe0f2"/>
+                <text x="640" y="465" text-anchor="middle" font-size="13" fill="#6ea3c4">月牙湖</text>
+                <rect x="380" y="440" width="60" height="50" rx="12" fill="#cfe8c9"/>
+                <text x="410" y="470" text-anchor="middle" font-size="11" fill="#7aa86f">滨江公园</text>
+                <g stroke="#ffffff" stroke-width="14" stroke-linecap="round">
+                  <line x1="0" y1="150" x2="800" y2="150"/>
+                  <line x1="0" y1="300" x2="800" y2="300"/>
+                  <line x1="320" y1="0" x2="320" y2="520"/>
+                  <line x1="560" y1="0" x2="560" y2="520"/>
+                  <line x1="330" y1="410" x2="800" y2="410"/>
+                </g>
+                <g stroke="#d8dde0" stroke-width="1.5" stroke-dasharray="8 8">
+                  <line x1="0" y1="150" x2="800" y2="150"/>
+                  <line x1="0" y1="300" x2="800" y2="300"/>
+                  <line x1="320" y1="0" x2="320" y2="520"/>
+                  <line x1="560" y1="0" x2="560" y2="520"/>
+                </g>
+                <rect x="60" y="180" width="240" height="200" rx="16" fill="#cfe8c9"/>
+                <text x="180" y="270" text-anchor="middle" font-size="18" font-weight="bold" fill="#5e8f56">云溪大学</text>
+                <text x="180" y="295" text-anchor="middle" font-size="11" fill="#7aa86f">在校生 2.4 万人</text>
+                <circle cx="300" cy="300" r="7" fill="#6366f1" stroke="#fff" stroke-width="3"/>
+                <text x="312" y="322" font-size="11" fill="#6366f1" font-weight="bold">东门(定位点)</text>
+                <g id="pinLayer"></g>
+                <circle id="scopeRing" cx="0" cy="0" r="0" fill="rgba(99,102,241,.08)" stroke="#6366f1" stroke-width="2" stroke-dasharray="7 6" style="display:none"/>
+              </svg>
+              <div class="map-legend"><b>地图模拟器</b><br>· 圆形pin = 商家（点击查看）<br>· 虚线圈 = 该商家用工服务范围<br>· 比例尺示意：1格≈500m</div>
+            </div>
+            <div class="chips" id="mapChips">
+              <div class="chip on" data-c="all">全部</div>
+              <div class="chip" data-c="餐饮">🍜 餐饮</div>
+              <div class="chip" data-c="零售">🏪 零售</div>
+              <div class="chip" data-c="教育">📚 教育</div>
+              <div class="chip" data-c="文体">🎬 文体</div>
+              <div class="chip" data-c="物流">📦 物流</div>
+              <div class="chip" data-c="展会">🎪 展会</div>
+            </div>
+            <div class="sectitle">附近商家 <span id="merchantCount"></span></div>
+            <div id="merchantCards"></div>
+          </div>
+
+          <div class="page" id="page-jobs">
+            <div class="chips" id="jobChips">
+              <div class="chip on" data-c="all">全部</div>
+              <div class="chip" data-c="餐饮">餐饮</div>
+              <div class="chip" data-c="零售">零售</div>
+              <div class="chip" data-c="教育">教育</div>
+              <div class="chip" data-c="文体">文体</div>
+              <div class="chip" data-c="物流">物流</div>
+              <div class="chip" data-c="展会">展会</div>
+              <div class="chip" data-c="sortPay" style="border-color:#6366f1;color:#6366f1;">💰 日薪优先</div>
+              <div class="chip" data-c="sortNear" style="border-color:#6366f1;color:#6366f1;">📍 离我最近</div>
+            </div>
+            <div class="sectitle">为你推荐 <span>按匹配度排序 · ♡ 可先收藏</span></div>
+            <div id="jobList"></div>
+          </div>
+
+          <div class="page" id="page-fav">
+            <div class="notice">💡 看到合适的兼职先收藏，慢慢比较再报名。收藏与报名状态在双端之间实时同步。</div>
+            <div class="sectitle">我的收藏 <span id="favCount"></span></div>
+            <div id="favList"></div>
+          </div>
+
+          <div class="page" id="page-apply">
+            <div class="sectitle">我的报名 <span id="applyCount"></span></div>
+            <div id="applyList"></div>
+          </div>
+
+          <div class="page" id="page-me">
+            <div class="profile">
+              <div class="p-top">
+                <div class="avatar">🧑‍🎓</div>
+                <div><h3>小Q同学</h3><p>云溪大学 · 大二 · 汉语言文学</p></div>
+              </div>
+              <div class="p-stats">
+                <div><b id="meFav">0</b>收藏岗位</div>
+                <div><b>¥860</b>累计日结</div>
+                <div><b>6</b>已完成兼职</div>
+              </div>
+              <span class="skill">✅ 会用收银系统</span><span class="skill">✅ 数学辅导</span><span class="skill">✅ 沟通力强</span><span class="skill">🕐 空闲：周六全天 / 周日下午</span>
+            </div>
+            <div class="cell">
+              <div class="row" onclick="switchTab('fav')"><span class="ic">♡</span>我的收藏<span class="arr">›</span></div>
+              <div class="row" onclick="showGateway()"><span class="ic">⇄</span>切换到商家端<span class="arr">›</span></div>
+              <div class="row" onclick="openInfo()"><span class="ic">📐</span>平台定位与产品结构<span class="arr">›</span></div>
+              <div class="row" onclick="toast('实名认证已完成 ✅')"><span class="ic">🛡️</span>实名与安全认证<span class="arr">›</span></div>
+              <div class="row" onclick="toast('钱包余额 ¥120，完工日结自动到账')"><span class="ic">👛</span>信用钱包（日结到账）<span class="arr">›</span></div>
+            </div>
+          </div>
+
+          <!-- ============ 商家端 ============ -->
+          <div class="page" id="page-mhome">
+            <div class="profile mer">
+              <div class="p-top">
+                <div class="avatar" id="merAvatar">🏪</div>
+                <div><h3 id="merName">我的店铺</h3><p id="merSub">商家端 · 资料待完善</p></div>
+              </div>
+              <div class="p-stats">
+                <div><b id="stJobs">0</b>在招岗位</div>
+                <div><b id="stApply">0</b>收到报名</div>
+                <div><b id="stPend">0</b>待确认</div>
+                <div><b id="stDone">0</b>已结算</div>
+              </div>
+            </div>
+            <div class="notice">🤝 周末帮只做桥梁：你上传的资料与岗位经平台审核后，会同步展示在用户端地图与职位大厅。</div>
+            <div class="quick">
+              <button onclick="switchTab('mprofile')">🏪 上传店铺资料</button>
+              <button onclick="switchTab('mpost')">➕ 发布周末岗位</button>
+            </div>
+            <div class="sectitle">最近收到的报名 <span>学生端报名实时同步</span></div>
+            <div id="merRecent"></div>
+          </div>
+
+          <div class="page" id="page-mprofile">
+            <div class="sectitle">商家资料上传 <span>提交后同步用户端</span></div>
+            <div class="notice">📋 平台会审核营业执照与联系方式；审核通过后，商家 pin 才会在用户端地图带上 ✓ 认证标。</div>
+            <label class="upload" style="margin-top:12px;display:flex;">
+              <div class="preview" id="logoPreview">🏬</div>
+              <div class="ut"><b>点击上传商家 logo</b><br>支持图片，自动压缩为方形缩略图</div>
+              <input type="file" id="fLogo" accept="image/*" onchange="handleLogo(this)">
+            </label>
+            <div class="field"><label>店铺名称 *</label><input id="fName" placeholder="如：元气补给站"></div>
+            <div class="field"><label>经营类别 *</label><select id="fCat">
+              <option>餐饮</option><option>零售</option><option>教育</option><option>文体</option><option>物流</option><option>展会</option>
+            </select></div>
+            <div class="field"><label>联系人</label><input id="fContact" placeholder="如：王经理"></div>
+            <div class="field"><label>联系方式 *</label><input id="fTel" placeholder="如：138-0000-0000"></div>
+            <div class="field"><label>商家地址 *</label><input id="fAddr" placeholder="如：学府路 66 号"></div>
+            <div class="field"><label>周末营业时段</label><input id="fHours" placeholder="如：10:00-22:00（周末）"></div>
+            <div class="field"><label>工作范围（用工服务半径）</label><input id="fScope" placeholder="如：门店 + 3km 外送圈"></div>
+            <div class="field"><label>地图落点（用户端 pin 位置）</label><select id="fPos">
+              <option value="365,225">东门商业街</option><option value="470,255">学府路</option>
+              <option value="335,175">文化巷</option><option value="580,185">大学城美食街</option>
+              <option value="610,330">购物中心</option><option value="705,425">会展大道</option>
+            </select></div>
+            <div class="field"><label>店铺简介</label><textarea id="fIntro" placeholder="一句话介绍店铺与用工特点"></textarea></div>
+            <div class="field"><label>营业执照 / 资质文件（模拟上传）</label>
+              <label class="upload" style="display:flex;">
+                <div class="preview" style="font-size:20px">📄</div>
+                <div class="ut"><b>点击上传资质文件</b><br><span id="licenseName">未上传</span></div>
+                <input type="file" id="fLicense" onchange="document.getElementById('licenseName').textContent=this.files[0]?this.files[0].name:'未上传'">
+              </label>
+            </div>
+            <button class="btn-main" onclick="saveMerchantProfile()">提交资料并同步到用户端地图</button>
+            <button class="btn-ghost" onclick="verifyMerchant()">🛡️ 模拟平台审核通过</button>
+          </div>
+
+          <div class="page" id="page-mpost">
+            <div class="sectitle">发布周末用工需求 <span id="postMerName"></span></div>
+            <div class="notice">发布后，撮合引擎会按「时段重合 + 距离 + 技能标签 + 信用分」推送给匹配学生，并立刻出现在用户端职位大厅。</div>
+            <div class="field"><label>岗位名称 *</label><input id="pTitle" placeholder="如：周末饮品制作员"></div>
+            <div class="field"><label>用工时段 *</label><input id="pTime" placeholder="如：周六 10:00-15:00"></div>
+            <div class="field"><label>报酬 *</label><input id="pPay" placeholder="如：¥18/时"></div>
+            <div class="field"><label>用工时长</label><input id="pDur" placeholder="如：5h"></div>
+            <div class="field"><label>招聘人数</label><input id="pNeed" type="number" value="2"></div>
+            <div class="field"><label>技能要求 / 偏好标签</label><input id="pTag" placeholder="如：会用收银系统"></div>
+            <div class="field"><label>岗位说明</label><textarea id="pDesc" placeholder="工作内容、结算方式等"></textarea></div>
+            <button class="btn-main" onclick="postMerchantJob()">发布并推送匹配学生</button>
+            <div class="sectitle">我发布的岗位 <span id="postCount"></span></div>
+            <div id="postedJobs"></div>
+          </div>
+
+          <div class="page" id="page-mapplies">
+            <div class="notice">🔗 桥梁演示：这里点「确认学生」，切回用户端「报名」页，进度会同步变成「已确认·待上岗」。</div>
+            <div class="sectitle">报名管理 <span id="merApplyCount"></span></div>
+            <div id="merApplyList"></div>
+          </div>
+
+          <div class="page" id="page-mplatform">
+            <div class="profile mer">
+              <div class="p-top"><div class="avatar">🤝</div>
+                <div><h3>周末帮 · 第三方平台</h3><p>不招人、不打工，只做连接与担保</p></div>
+              </div>
+            </div>
+            <div class="cell">
+              <div class="row" onclick="showGateway()"><span class="ic">⇄</span>切换到用户端（找兼职）<span class="arr">›</span></div>
+              <div class="row" onclick="openInfo()"><span class="ic">📐</span>平台定位与产品结构<span class="arr">›</span></div>
+              <div class="row" onclick="verifyMerchant()"><span class="ic">🛡️</span>资质审核状态<span class="arr">›</span></div>
+              <div class="row" onclick="toast('工资由平台托管，完工后日结给学生')"><span class="ic">👛</span>结算担保规则<span class="arr">›</span></div>
+              <div class="row" onclick="resetDemo()"><span class="ic">♻️</span>重置演示数据<span class="arr">›</span></div>
+            </div>
+            <div class="notice" style="margin-top:14px;">平台规则：① 商家资料与岗位须审核后上线 ② 学生实名 + 学籍认证 ③ 工资预存托管、完工日结 ④ 双向信用评价（爽约扣分 / 确认超时降权）</div>
+          </div>
+        </div>
+
+        <!-- 商家详情抽屉 -->
+        <div class="sheet-mask" id="sheetMask" onclick="closeSheet()"></div>
+        <div class="sheet" id="sheet"></div>
+        <!-- 通用弹窗 -->
+        <div class="modal-mask" id="modalMask"><div class="modal" style="position:relative;" id="modalBody"></div></div>
+
+        <!-- 两套底部导航 -->
+        <div class="tabbar" id="tabbarStudent">
+          <div class="tab on" data-p="map"><span class="ti">🗺️</span>地图找活</div>
+          <div class="tab" data-p="jobs"><span class="ti">💼</span>职位大厅</div>
+          <div class="tab" data-p="fav"><span class="ti">♡</span>收藏<span class="cnt" id="favBadge">0</span></div>
+          <div class="tab" data-p="apply"><span class="ti">📨</span>报名<span class="cnt" id="applyBadge">0</span></div>
+          <div class="tab" data-p="me"><span class="ti">🧑‍🎓</span>我的</div>
+        </div>
+        <div class="tabbar" id="tabbarMerchant" style="display:none">
+          <div class="tab on" data-p="mhome"><span class="ti">🏠</span>工作台</div>
+          <div class="tab" data-p="mprofile"><span class="ti">🏪</span>店铺资料</div>
+          <div class="tab" data-p="mpost"><span class="ti">➕</span>发布岗位</div>
+          <div class="tab" data-p="mapplies"><span class="ti">📋</span>报名管理</div>
+          <div class="tab" data-p="mplatform"><span class="ti">⚙️</span>平台</div>
+        </div>
+        <div class="toast" id="toast"></div>
+      </div>
+
+      <!-- 身份入口 -->
+      <div class="gateway" id="gateway">
+        <div class="gw-logo">🤝</div>
+        <h2>周末帮</h2>
+        <div class="gw-slogan">大学生周末兼职撮合平台 · v2 双端版</div>
+        <div class="gw-bridge">
+          第三方平台 · <b>不招人、不打工</b>，只做信息撮合、资质审核与结算担保
+          <div class="line">学生 ⇄ 周末帮 ⇄ 商家</div>
+        </div>
+        <div class="portal stu" onclick="enterApp('student')">
+          <div class="pi">🧑‍🎓</div>
+          <div class="pt"><b>我是学生 · 进入用户端</b><span>地图找活、收藏心动岗位、一键报名、追踪日结</span></div>
+          <span class="go">›</span>
+        </div>
+        <div class="portal mer" onclick="enterApp('merchant')">
+          <div class="pi">🏪</div>
+          <div class="pt"><b>我是商家 · 进入商家端</b><span>上传店铺资料与 logo、发布短期用工、确认学生报名</span></div>
+          <span class="go">›</span>
+        </div>
+        <div class="gw-foot">两端数据由平台打通，可随时在顶部「⇄ 切换身份」<br>演示数据保存在本机浏览器（localStorage）</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= 数据层 ================= */
+const CAT_COLOR={"餐饮":"#ffe6da","零售":"#dff5ec","教育":"#e3ecff","文体":"#efe6ff","物流":"#fff1d6","展会":"#ffe4ec"};
+const merchants=[
+  {id:1,name:"茶百汇奶茶",cat:"餐饮",emoji:"🧋",x:352,y:238,dist:350,addr:"云溪大学东门商业街12号",tel:"138-0022-2201",hours:"10:00-22:00（周末）",scope:"门店坐班 + 3km 外送圈",verified:true,tags:["结算快","步行5分钟","学生友好"],jobs:[
+    {jid:101,title:"周末店员（点单/制作）",pay:"¥18/时",time:"周六 10:00-15:00",dur:"5h",need:"2人",match:96,tag:"会用收银系统"},
+    {jid:102,title:"外送骑手（电动车自备）",pay:"¥22/单",time:"周六/周日 11:00-14:00",dur:"3h",need:"3人",match:82,tag:"体力好"}]},
+  {id:2,name:"优选便利店",cat:"零售",emoji:"🏪",x:388,y:296,dist:500,addr:"学府路88号（东门斜对面）",tel:"139-5566-7788",hours:"24小时营业",scope:"门店坐班",verified:true,tags:["夜班补贴","可坐班自习"],jobs:[
+    {jid:201,title:"周末收银员",pay:"¥17/时",time:"周六 8:00-14:00",dur:"6h",need:"1人",match:90,tag:"会用收银系统"},
+    {jid:202,title:"夜班理货员（22:00-2:00）",pay:"¥22/时+餐补",time:"周六夜间",dur:"4h",need:"1人",match:74,tag:"不怕熬夜"}]},
+  {id:3,name:"顺达快递驿站",cat:"物流",emoji:"📦",x:358,y:352,dist:700,addr:"东苑宿舍区底商6号",tel:"137-9911-3355",hours:"9:00-21:00",scope:"驿站 + 宿舍区2km派送",verified:true,tags:["早班结束早","就在宿舍楼下"],jobs:[
+    {jid:301,title:"周末包裹分拣",pay:"¥19/时",time:"周六/周日 8:00-12:00",dur:"4h",need:"4人",match:88,tag:"细心"}]},
+  {id:4,name:"拾光书店",cat:"零售",emoji:"📚",x:330,y:172,dist:600,addr:"文化巷21号",tel:"136-4455-9021",hours:"9:00-21:30",scope:"门店",verified:false,tags:["安静","读书会"],jobs:[
+    {jid:401,title:"周末店员 + 读书会助理",pay:"¥16/时",time:"周日 13:00-19:00",dur:"6h",need:"1人",match:85,tag:"喜欢阅读"}]},
+  {id:5,name:"燃力健身房",cat:"文体",emoji:"🏋️",x:452,y:196,dist:800,addr:"学府路168号2层",tel:"135-7788-6600",hours:"7:00-23:00",scope:"门店 + 周边小区地推",verified:true,tags:["免费健身","提成高"],jobs:[
+    {jid:501,title:"周末前台接待",pay:"¥17/时+免费健身",time:"周六 9:00-14:00",dur:"5h",need:"1人",match:80,tag:"形象气质佳"},
+    {jid:502,title:"拉新地推专员",pay:"¥150/天+提成",time:"周六/周日全天",dur:"8h",need:"5人",match:72,tag:"沟通力强"}]},
+  {id:6,name:"喵屋猫咖",cat:"餐饮",emoji:"🐱",x:430,y:340,dist:900,addr:"梧桐街9号",tel:"188-3322-1144",hours:"11:00-21:00",scope:"门店",verified:true,tags:["撸猫自由","氛围轻松"],jobs:[
+    {jid:601,title:"周末喵管家（照看+点单）",pay:"¥18/时",time:"周日 11:00-17:00",dur:"6h",need:"2人",match:87,tag:"喜欢猫"}]},
+  {id:7,name:"启航教育",cat:"教育",emoji:"🏫",x:505,y:282,dist:1000,addr:"学府路200号3层",tel:"139-2200-8866",hours:"8:00-20:00",scope:"教室坐班 + 学员家庭1对1",verified:true,tags:["专业对口","时薪高"],jobs:[
+    {jid:701,title:"周末助教（小学数学班）",pay:"¥120/半天",time:"周六 8:30-12:00",dur:"3.5h",need:"2人",match:93,tag:"数学辅导"},
+    {jid:702,title:"1对1家教（初中数学）",pay:"¥80/时",time:"周日 flexible",dur:"2h",need:"1人",match:91,tag:"数学辅导"}]},
+  {id:8,name:"蜀香火锅",cat:"餐饮",emoji:"🍲",x:575,y:196,dist:1200,addr:"大学城美食街3栋",tel:"130-6677-8899",hours:"11:00-23:00",scope:"门店",verified:true,tags:["晚市高峰","包餐"],jobs:[
+    {jid:801,title:"晚市传菜员",pay:"¥20/时+员工餐",time:"周六 17:00-21:30",dur:"4.5h",need:"6人",match:84,tag:"手脚麻利"}]},
+  {id:9,name:"星辰影城",cat:"文体",emoji:"🎬",x:605,y:318,dist:1500,addr:"大学城购物中心4层",tel:"132-8899-5566",hours:"10:00-24:00",scope:"影院门店",verified:true,tags:["免费观影","周末爆米花管够"],jobs:[
+    {jid:901,title:"检票/爆米花吧台",pay:"¥17/时+观影券",time:"周六/周日 10:00-16:00",dur:"6h",need:"3人",match:83,tag:"服务意识"}]},
+  {id:10,name:"大学城会展中心",cat:"展会",emoji:"🎪",x:700,y:420,dist:2600,addr:"会展大道1号",tel:"131-5500-2211",hours:"按档期",scope:"场馆内 + 门口引导区",verified:true,tags:["日结高","一次性"],jobs:[
+    {jid:1001,title:"周末漫展引导员",pay:"¥160/天",time:"周六+周日 9:00-17:00",dur:"8h",need:"20人",match:78,tag:"沟通力强"}]}
+];
+/* 本地持久化 */
+const KEY={fav:"wb_fav_v2",mer:"wb_mer_v2",apply:"wb_apply_v2",mid:"wb_mid_v2"};
+function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let favorites=load(KEY.fav,[]);
+let myApplies=load(KEY.apply,[]);
+let customMerchants=load(KEY.mer,[]);
+merchants.push(...customMerchants);
+let currentMerchantId=load(KEY.mid,1);
+let mapCat="all",jobCat="all",sortBy="",keyword="",role=null,pendingLogo=null,openMerchantId=null;
+function persist(){save(KEY.fav,favorites);save(KEY.apply,myApplies);save(KEY.mer,customMerchants);save(KEY.mid,currentMerchantId);}
+
+/* ================= 工具 ================= */
+function logoHTML(m,cls){return m.logo?`<div class="${cls||'logo'}"><img src="${m.logo}" alt="logo"></div>`:`<div class="${cls||'logo'}" ${cls?'':`style="background:${CAT_COLOR[m.cat]||'#eef0ff'}"`}>${m.emoji||"🏬"}</div>`;}
+function logoInner(m,cls){return m.logo?`<div class="${cls}"><img src="${m.logo}"></div>`:`<div class="${cls}" style="background:${CAT_COLOR[m.cat]||'#eef0ff'}">${m.emoji||"🏬"}</div>`;}
+function findJob(jid){return merchants.flatMap(m=>m.jobs.map(j=>({...j,m}))).find(j=>j.jid===jid);}
+function allJobs(){return merchants.flatMap(m=>m.jobs.map(j=>({...j,m}))).filter(j=>jobCat==="all"||j.m.cat===jobCat);}
+function distText(d){return d<1000?d+"m":(d/1000).toFixed(1)+"km";}
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(window.tt);window.tt=setTimeout(()=>t.classList.remove("show"),2400);}
+function favBtn(jid){const on=favorites.includes(jid);return `<button class="fav-btn ${on?'on':''}" title="${on?'取消收藏':'收藏'}" onclick="event.stopPropagation();toggleFav(${jid})">${on?'♥':'♡'}</button>`;}
+
+/* ================= 身份入口 / 双端切换 ================= */
+function showGateway(){document.getElementById("gateway").style.display="flex";}
+function enterApp(r){
+  role=r;
+  document.getElementById("gateway").style.display="none";
+  document.getElementById("tabbarStudent").style.display=r==="student"?"flex":"none";
+  document.getElementById("tabbarMerchant").style.display=r==="merchant"?"flex":"none";
+  document.getElementById("searchWrap").style.display=r==="student"?"flex":"none";
+  document.getElementById("topLoc").innerHTML=r==="student"
+    ?'📍 云溪大学 · 东门 <small>周边3km</small>'
+    :'🏪 商家工作台 <small>周末帮·第三方平台</small>';
+  if(r==="merchant"){fillProfileForm();}
+  switchTab(r==="student"?"map":"mhome");
+  renderAll();
+  toast(r==="student"?"已进入用户端 · 去找周末兼职吧":"已进入商家端 · 可上传资料与发布岗位");
+}
+function switchTab(p){
+  document.querySelectorAll(".page").forEach(el=>el.classList.remove("active"));
+  const pg=document.getElementById("page-"+p);if(pg)pg.classList.add("active");
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.p===p));
+  closeSheet();clearScope();
+}
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>switchTab(t.dataset.p));
+
+/* ================= 地图 ================= */
+function renderPins(){
+  document.getElementById("pinLayer").innerHTML=merchants.filter(m=>mapCat==="all"||m.cat===mapCat).map(m=>`
+    <g class="pin" data-id="${m.id}" onclick="openMerchant(${m.id})">
+      <circle class="body" cx="${m.x}" cy="${m.y}" r="16" fill="${CAT_COLOR[m.cat]||'#eef0ff'}"/>
+      ${m.logo?`<image href="${m.logo}" x="${m.x-13}" y="${m.y-13}" width="26" height="26" preserveAspectRatio="xMidYMid slice" style="pointer-events:none"/>`:`<text class="emoji" x="${m.x}" y="${m.y+5}" text-anchor="middle">${m.emoji||"🏬"}</text>`}
+      <text x="${m.x}" y="${m.y+30}" text-anchor="middle" font-size="10.5" fill="#555" font-weight="600">${m.name}</text>
+    </g>`).join("");
+}
+function drawScope(m){
+  const ring=document.getElementById("scopeRing");
+  const rMap={"餐饮":110,"零售":60,"教育":95,"文体":70,"物流":130,"展会":80};
+  ring.setAttribute("cx",m.x);ring.setAttribute("cy",m.y);ring.setAttribute("r",rMap[m.cat]||80);
+  ring.style.display="block";
+  document.querySelectorAll(".pin").forEach(p=>p.classList.toggle("selected",+p.dataset.id===m.id));
+}
+function clearScope(){document.getElementById("scopeRing").style.display="none";document.querySelectorAll(".pin").forEach(p=>p.classList.remove("selected"));}
+function renderMerchantCards(){
+  const list=merchants.filter(m=>mapCat==="all"||m.cat===mapCat);
+  document.getElementById("merchantCount").textContent=list.length+" 家 · 步行可达";
+  document.getElementById("merchantCards").innerHTML=list.map(m=>`
+    <div class="jobcard" onclick="openMerchant(${m.id})">
+      <div class="jc-top">
+        ${logoInner(m,"logo")}
+        <div class="info"><b>${m.name} ${m.verified?'<span class="badge">✓ 已认证</span>':'<span class="badge vip">审核中</span>'}</b>
+        <span>${m.cat} · ${distText(m.dist)} · ${m.jobs.length}个在招岗位</span></div>
+        <div class="score"><b>${m.jobs.length?Math.max(...m.jobs.map(j=>j.match)):"—"}</b><span>匹配度</span></div>
+      </div>
+      <div class="jc-meta"><span class="m">📍 ${m.addr}</span><span class="m">🕐 ${m.hours}</span>${m.jobs.length?`<span class="m">${m.jobs[0].pay}</span>`:""}</div>
+    </div>`).join("");
+}
+function openMerchant(id){
+  openMerchantId=id;
+  const m=merchants.find(x=>x.id===id);drawScope(m);
+  document.getElementById("sheet").innerHTML=`
+    <div class="grab"></div>
+    <div class="m-head">
+      ${logoInner(m,"logo")}
+      <div><h3>${m.name} ${m.verified?'<span class="badge">✓ 平台认证</span>':'<span class="badge vip">平台审核中</span>'}</h3>
+      <p>${m.cat} · 距东门${distText(m.dist)}${m.dist<1000?"（步行约"+Math.round(m.dist/80)+"分钟）":""}</p></div>
+    </div>
+    <div class="m-tags">${(m.tags||[]).map(t=>`<span class="t hl">${t}</span>`).join("")}<span class="t">${m.jobs.length}个在招</span></div>
+    <div class="info-grid">
+      <div class="ig-item"><span class="ic">📍</span><span><b>地址：</b>${m.addr}</span><span class="copy" onclick="toast('地址已复制')">复制</span></div>
+      <div class="ig-item"><span class="ic">📞</span><span><b>联系方式：</b>${m.tel}${m.contact?"（"+m.contact+"）":""}</span><span class="copy" onclick="toast('电话已复制')">复制</span></div>
+      <div class="ig-item"><span class="ic">🕐</span><span><b>周末营业时段：</b>${m.hours}</span></div>
+      <div class="ig-item"><span class="ic">🎯</span><span><b>工作范围：</b>${m.scope}</span></div>
+      ${m.intro?`<div class="ig-item"><span class="ic">📝</span><span><b>店铺简介：</b>${m.intro}</span></div>`:""}
+    </div>
+    <div class="sectitle">在招岗位 <span>♡ 可先收藏</span></div>
+    ${m.jobs.length?m.jobs.map(j=>`
+      <div class="jobcard" style="margin-top:8px;" onclick="event.stopPropagation();openJob(${j.jid})">
+        <div class="jc-top"><div class="info"><b>${j.title}</b><span>🕐 ${j.time} · 时长${j.dur} · 缺${j.need}</span></div>
+        <div class="score"><b>${j.match}</b><span>匹配度</span></div></div>
+        <div class="jc-bottom"><span class="pay">${j.pay}</span>
+          <div class="acts">${favBtn(j.jid)}<button class="btn-mini" onclick="event.stopPropagation();applyJob(${j.jid})">立即报名</button></div></div>
+      </div>`).join(""):'<div class="empty">该商家暂未发布岗位</div>'}
+    <div style="height:10px"></div>`;
+  document.getElementById("sheet").classList.add("show");
+  document.getElementById("sheetMask").classList.add("show");
+}
+function closeSheet(){document.getElementById("sheet").classList.remove("show");document.getElementById("sheetMask").classList.remove("show");clearScope();openMerchantId=null;}
+
+/* ================= 职位大厅 & 收藏 ================= */
+function jobCardHTML(j,opt){
+  return `<div class="jobcard" onclick="openJob(${j.jid})">
+    <div class="jc-top">
+      ${logoInner(j.m,"logo")}
+      <div class="info"><b>${j.title}</b><span>${j.m.name} · ${distText(j.m.dist)} · ${j.m.verified?"✓已认证":"审核中"}</span></div>
+      <div class="score"><b>${j.match}</b><span>匹配度</span></div>
+    </div>
+    <div class="jc-meta"><span class="m">🕐 ${j.time}</span><span class="m">⏱️ ${j.dur}</span><span class="m">缺${j.need}</span>${j.tag?`<span class="m">🏷️ ${j.tag}</span>`:""}</div>
+    <div class="jc-bottom"><span class="pay">${j.pay}<small> / 日结担保</small></span>
+      <div class="acts">${favBtn(j.jid)}<button class="btn-mini ${opt&&opt.ghost?'ghost':''}" onclick="event.stopPropagation();applyJob(${j.jid})">报名</button></div></div>
+  </div>`;
+}
+function renderJobs(){
+  let list=allJobs();
+  if(keyword){const k=keyword.toLowerCase();list=list.filter(j=>(j.title+j.m.name+j.m.cat).toLowerCase().includes(k));}
+  if(sortBy==="sortPay")list.sort((a,b)=>parseFloat((b.pay.match(/[\d.]+/)||[0])[0])-parseFloat((a.pay.match(/[\d.]+/)||[0])[0]));
+  else if(sortBy==="sortNear")list.sort((a,b)=>a.m.dist-b.m.dist);
+  else list.sort((a,b)=>b.match-a.match);
+  document.getElementById("jobList").innerHTML=list.length?list.map(j=>jobCardHTML(j)).join(""):'<div class="empty">🔍 没有匹配的职位，换个关键词试试</div>';
+}
+function toggleFav(jid){
+  const i=favorites.indexOf(jid);
+  if(i>=0){favorites.splice(i,1);toast("已取消收藏");}else{favorites.push(jid);toast("已加入收藏夹 ♥ 之后再报名也可以");}
+  persist();renderAll();
+  if(openMerchantId)openMerchant(openMerchantId);
+}
+function renderFav(){
+  const list=favorites.map(findJob).filter(Boolean);
+  document.getElementById("favCount").textContent=list.length+" 个岗位";
+  document.getElementById("favBadge").textContent=list.length;
+  document.getElementById("favBadge").style.display=list.length?"":"none";
+  document.getElementById("meFav").textContent=list.length;
+  document.getElementById("favList").innerHTML=list.length?list.map(j=>jobCardHTML(j,{ghost:true})).join(""):
+    '<div class="empty">♡ 还没有收藏的岗位<br>去「职位大厅」看到合适的先点 ♡ 收藏吧</div>';
+}
+function openJob(jid){
+  const j=findJob(jid);if(!j)return;
+  const m=j.m;
+  document.getElementById("modalBody").innerHTML=`
+    <span class="close-x" onclick="closeModal()">✕</span>
+    <h3>${j.title}</h3><div class="sub">${m.name} · ${m.cat} · 距东门${distText(m.dist)}</div>
+    <div class="info-grid">
+      <div class="ig-item"><span class="ic">💰</span><span><b>报酬：</b>${j.pay}（平台日结担保）</span></div>
+      <div class="ig-item"><span class="ic">🕐</span><span><b>时间：</b>${j.time} · 约${j.dur}</span></div>
+      <div class="ig-item"><span class="ic">📍</span><span><b>地点：</b>${m.addr}</span></div>
+      <div class="ig-item"><span class="ic">📞</span><span><b>商家联系方式：</b>${m.tel}</span></div>
+      <div class="ig-item"><span class="ic">🎯</span><span><b>匹配依据：</b>时段重合(40%) + 距离(30%) + 技能标签(20%) + 信用分(10%)</span></div>
+      ${j.tag?`<div class="ig-item"><span class="ic">🏷️</span><span><b>商家偏好：</b>${j.tag}</span></div>`:""}
+      ${j.desc?`<div class="ig-item"><span class="ic">📝</span><span><b>岗位说明：</b>${j.desc}</span></div>`:""}
+    </div>
+    <button class="btn-main" onclick="applyJob(${j.jid});closeModal();">立即报名（商家平均2小时内确认）</button>
+    <button class="btn-ghost" id="modalFav" onclick="toggleFav(${j.jid});refreshModalFav(${j.jid});">${favorites.includes(j.jid)?"♥ 已收藏 · 点击取消":"♡ 先收藏，之后再决定"}</button>`;
+  document.getElementById("modalMask").classList.add("show");
+}
+function refreshModalFav(jid){const b=document.getElementById("modalFav");if(b)b.innerHTML=favorites.includes(jid)?"♥ 已收藏 · 点击取消":"♡ 先收藏，之后再决定";}
+function closeModal(){document.getElementById("modalMask").classList.remove("show");}
+
+/* ================= 报名流（双端共享状态）================= */
+const ST=["待商家确认","已确认·待上岗","已完成·已结算"],ST_CL=["s0","s1","s2"];
+function applyJob(jid){
+  if(myApplies.some(a=>a.jid===jid)){toast("已经在报名列表里啦");return;}
+  myApplies.unshift({jid,status:0,time:"刚刚"});
+  persist();renderAll();toast("报名成功！已推送至商家端 🎉");
+}
+function renderApply(){
+  document.getElementById("applyCount").textContent=myApplies.length+" 条";
+  document.getElementById("applyBadge").textContent=myApplies.filter(a=>a.status===0).length;
+  document.getElementById("applyBadge").style.display=myApplies.filter(a=>a.status===0).length?"":"none";
+  const box=document.getElementById("applyList");
+  if(!myApplies.length){box.innerHTML='<div class="empty">还没有报名记录<br>去「地图找活」或「职位大厅」看看吧 👋</div>';return;}
+  box.innerHTML=myApplies.map((a,i)=>{
+    const j=findJob(a.jid);if(!j)return"";
+    return `<div class="jobcard" style="cursor:default">
+      <div class="jc-top">
+        ${logoInner(j.m,"logo")}
+        <div class="info"><b>${j.title}</b><span>${j.m.name} · ${j.pay} · 报名于${a.time}</span></div>
+        <span class="st ${ST_CL[a.status]}">${ST[a.status]}</span>
+      </div>
+      <div class="flow">${ST.map((s,si)=>`<div class="step ${si<=a.status?"done":""}"><div class="dot">${si<=a.status?"✓":si+1}</div>${s}</div>`).join("")}</div>
+      <div class="jc-bottom">
+        <span style="font-size:11.5px;color:var(--sub)">${a.status===2?"💸 ¥"+(j.pay.match(/[\d.]+/)||[0])[0]+" 已到账信用钱包":a.status===1?"周六见！记得提前10分钟到岗":"等待商家端确认（可切到商家端演示）"}</span>
+        ${a.status<2?`<button class="btn-mini ghost" onclick="advance(${i})">模拟商家${a.status===0?"确认":"完工结算"}</button>`:`<button class="btn-mini ghost" onclick="toast('已提交评价，信用分 +1 🌟')">评价商家 ⭐</button>`}
+      </div>
+    </div>`;
+  }).join("");
+}
+function advance(i){
+  if(!myApplies[i])return;
+  myApplies[i].status++;persist();renderAll();
+  toast(myApplies[i].status===1?"商家已确认！学生端进度已同步 ✅":"完工！工资已日结到账 💰");
+}
+
+/* ================= 商家端 ================= */
+function myMerchant(){return merchants.find(m=>m.id===currentMerchantId)||merchants[0];}
+function myJobIds(){return new Set(myMerchant().jobs.map(j=>j.jid));}
+function myApplyRows(){return myApplies.map((a,i)=>({...a,i})).filter(a=>myJobIds().has(a.jid));}
+function fillProfileForm(){
+  const m=myMerchant();
+  document.getElementById("fName").value=m.id>=100?m.name:"";
+  document.getElementById("fCat").value=m.cat||"餐饮";
+  document.getElementById("fContact").value=m.contact||"";
+  document.getElementById("fTel").value=m.id>=100?m.tel:"";
+  document.getElementById("fAddr").value=m.id>=100?m.addr:"";
+  document.getElementById("fHours").value=m.hours||"";
+  document.getElementById("fScope").value=m.scope||"";
+  document.getElementById("fIntro").value=m.intro||"";
+  pendingLogo=m.logo||null;
+  document.getElementById("logoPreview").innerHTML=pendingLogo?`<img src="${pendingLogo}">`:(m.emoji||"🏬");
+}
+function handleLogo(input){
+  const f=input.files[0];if(!f)return;
+  const reader=new FileReader();
+  reader.onload=e=>{const img=new Image();img.onload=()=>{
+    const c=document.createElement("canvas");c.width=c.height=160;
+    c.getContext("2d").drawImage(img,0,0,160,160);
+    pendingLogo=c.toDataURL("image/jpeg",.8);
+    document.getElementById("logoPreview").innerHTML=`<img src="${pendingLogo}">`;
+    toast("logo 已上传，保存后会在用户端地图显示");
+  };img.src=e.target.result;};
+  reader.readAsDataURL(f);
+}
+function saveMerchantProfile(){
+  const name=document.getElementById("fName").value.trim();
+  const tel=document.getElementById("fTel").value.trim();
+  const addr=document.getElementById("fAddr").value.trim();
+  if(!name||!tel||!addr){toast("请至少填写店铺名称、联系方式、地址");return;}
+  const pos=document.getElementById("fPos").value.split(",").map(Number);
+  const data={
+    name,cat:document.getElementById("fCat").value,contact:document.getElementById("fContact").value.trim(),tel,addr,
+    hours:document.getElementById("fHours").value.trim()||"周末 9:00-21:00",
+    scope:document.getElementById("fScope").value.trim()||"门店坐班",
+    intro:document.getElementById("fIntro").value.trim(),
+    x:pos[0]+Math.round(Math.random()*24-12),y:pos[1]+Math.round(Math.random()*24-12),
+    logo:pendingLogo||null
+  };
+  if(currentMerchantId>=100){
+    Object.assign(myMerchant(),data);
+    toast("资料已更新 ✓ 已同步用户端地图");
+  }else{
+    const nm={id:Date.now()%100000+100,emoji:"🏬",dist:Math.round(Math.hypot(data.x-300,data.y-300)*6),
+      verified:false,tags:["新入驻","平台审核中"],jobs:[],...data};
+    merchants.push(nm);customMerchants.push(nm);currentMerchantId=nm.id;
+    toast("资料提交成功！已同步到用户端地图（待平台审核）");
+  }
+  persist();renderAll();fillProfileForm();
+}
+function verifyMerchant(){
+  const m=myMerchant();
+  if(m.id<100){toast("请先在「店铺资料」提交自己的商家信息");return;}
+  m.verified=true;m.tags=["✓ 平台认证","新入驻"];persist();renderAll();
+  toast("🛡️ 平台审核通过 ✓ 用户端已显示认证标");
+}
+function postMerchantJob(){
+  const title=document.getElementById("pTitle").value.trim();
+  const time=document.getElementById("pTime").value.trim();
+  const pay=document.getElementById("pPay").value.trim();
+  if(!title||!time||!pay){toast("请填写岗位名称、用工时段、报酬");return;}
+  const j={jid:Date.now()%1000000+20000,title,pay,time,
+    dur:document.getElementById("pDur").value.trim()||"4h",
+    need:(document.getElementById("pNeed").value||"2")+"人",
+    tag:document.getElementById("pTag").value.trim(),
+    desc:document.getElementById("pDesc").value.trim(),
+    match:Math.floor(75+Math.random()*20)};
+  myMerchant().jobs.push(j);persist();renderAll();
+  document.getElementById("pTitle").value="";document.getElementById("pTime").value="";document.getElementById("pPay").value="";
+  toast("发布成功！已推送给 38 位匹配学生，用户端立即可见 📣");
+}
+function renderMerchantPortal(){
+  const m=myMerchant(),rows=myApplyRows();
+  document.getElementById("merAvatar").innerHTML=m.logo?`<img src="${m.logo}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:(m.emoji||"🏪");
+  document.getElementById("merName").textContent=m.name;
+  document.getElementById("merSub").textContent=m.id>=100?(m.verified?"✓ 平台已认证 · 资料已同步用户端":"⏳ 平台审核中 · 资料已同步用户端"):"示例商家账号 · 请先上传自己的店铺资料";
+  document.getElementById("stJobs").textContent=m.jobs.length;
+  document.getElementById("stApply").textContent=rows.length;
+  document.getElementById("stPend").textContent=rows.filter(r=>r.status===0).length;
+  document.getElementById("stDone").textContent=rows.filter(r=>r.status===2).length;
+  document.getElementById("postMerName").textContent="· "+m.name;
+  document.getElementById("postCount").textContent=m.jobs.length+" 个";
+  document.getElementById("merApplyCount").textContent=rows.length+" 条";
+  document.getElementById("postedJobs").innerHTML=m.jobs.length?m.jobs.map(j=>`
+    <div class="jobcard" style="cursor:default">
+      <div class="jc-top"><div class="info"><b>${j.title}</b><span>🕐 ${j.time} · ${j.pay} · 缺${j.need}</span></div>
+        <span class="badge">已上线</span></div>
+      <div class="jc-meta"><span class="m">推送 38 位匹配学生</span>${j.tag?`<span class="m">🏷️ ${j.tag}</span>`:""}<span class="m">匹配度 ${j.match}</span></div>
+    </div>`).join(""):'<div class="empty">还没有发布岗位<br>填写上方表单发布第一条吧</div>';
+  const applicantCard=r=>{
+    const j=findJob(r.jid);if(!j)return"";
+    return `<div class="jobcard" style="cursor:default">
+      <div class="jc-top">
+        <div class="logo" style="background:#eef0ff">🧑‍🎓</div>
+        <div class="info"><b>小Q同学 <span class="badge">信用 92</span></b><span>${j.title} · ${j.time}</span></div>
+        <span class="st ${ST_CL[r.status]}">${ST[r.status]}</span>
+      </div>
+      <div class="jc-meta"><span class="m">空闲：周六全天 / 周日下午</span><span class="m">技能：收银系统 · 数学辅导</span></div>
+      <div class="jc-bottom"><span style="font-size:11.5px;color:var(--sub)">报名于${r.time} · 平台已核验学籍</span>
+        ${r.status<2?`<button class="btn-mini" onclick="advance(${r.i})">${r.status===0?"确认学生":"完工并结算"}</button>`:`<span class="st s2">已结算</span>`}
+      </div></div>`;
+  };
+  document.getElementById("merApplyList").innerHTML=rows.length?rows.map(applicantCard).join(""):
+    '<div class="empty">暂无报名<br>切到用户端报名一个岗位，这里会立刻出现 📨</div>';
+  document.getElementById("merRecent").innerHTML=rows.length?rows.slice(0,3).map(applicantCard).join(""):
+    '<div class="empty" style="padding:26px 0">暂无新报名</div>';
+}
+function resetDemo(){
+  favorites=[];myApplies=[];customMerchants=[];currentMerchantId=1;pendingLogo=null;
+  merchants.splice(10,merchants.length-10);
+  persist();renderAll();fillProfileForm();toast("演示数据已重置 ♻️");
+}
+
+/* ================= 平台说明 ================= */
+function openInfo(){
+  document.getElementById("modalBody").innerHTML=`
+    <span class="close-x" onclick="closeModal()">✕</span>
+    <h3>🤝 周末帮 · 第三方平台定位</h3><div class="sub">不招人、不打工，只做连接、审核与担保</div>
+    <div class="info-grid">
+      <div class="ig-item"><span class="ic">🧩</span><span><b>用户端：</b>地图找活（商家logo/地址/电话/工作范围一屏看清）→ 先 ♡ 收藏 → 比较后报名 → 进度追踪 → 日结到账</span></div>
+      <div class="ig-item"><span class="ic">🏪</span><span><b>商家端：</b>自主上传店铺资料与 logo、资质文件 → 平台审核 → 发布用工需求 → 确认学生报名 → 完工结算</span></div>
+      <div class="ig-item"><span class="ic">🔗</span><span><b>桥梁机制：</b>商家提交资料/岗位 → 用户端地图与职位大厅即时出现；学生报名 → 商家端报名管理即时出现；商家确认 → 学生端进度同步</span></div>
+      <div class="ig-item"><span class="ic">⚙️</span><span><b>撮合引擎：</b>匹配度 = 时段重合40% + 步行距离30% + 技能标签20% + 信用分10%，按匹配度智能排序并定向推送</span></div>
+      <div class="ig-item"><span class="ic">🛡️</span><span><b>保障体系：</b>学生实名+学籍认证、商家营业执照审核、工资平台托管日结、双向信用评价</span></div>
+      <div class="ig-item"><span class="ic">💡</span><span><b>解决的核心痛点：</b>信息分散（一张地图聚合3km内短期用工）+ 匹配低效（时段颗粒度对齐课表）+ 决策犹豫（收藏夹慢慢比）+ 信任缺失（双向认证+担保结算）</span></div>
+    </div>
+    <button class="btn-main" onclick="closeModal()">我知道了</button>`;
+  document.getElementById("modalMask").classList.add("show");
+}
+
+/* ================= 通用 ================= */
+function renderAll(){
+  renderPins();renderMerchantCards();renderJobs();renderFav();renderApply();renderMerchantPortal();
+}
+function bindChips(id,cb){
+  document.getElementById(id).querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
+    if(c.dataset.c.startsWith("sort")){sortBy=sortBy===c.dataset.c?"":c.dataset.c;}
+    else{
+      const v=c.dataset.c;
+      if(id==="mapChips")mapCat=v;else jobCat=v;
+      document.getElementById(id).querySelectorAll(".chip").forEach(x=>{if(!x.dataset.c.startsWith("sort"))x.classList.toggle("on",x===c);});
+    }
+    document.getElementById(id).querySelectorAll(".chip").forEach(x=>{
+      if(x.dataset.c.startsWith("sort")){x.style.background=sortBy===x.dataset.c?"var(--primary)":"";x.style.color=sortBy===x.dataset.c?"#fff":"";}
+    });
+    cb();
+  });
+}
+bindChips("mapChips",()=>{renderPins();renderMerchantCards();});
+bindChips("jobChips",renderJobs);
+document.getElementById("searchBox").addEventListener("input",e=>{keyword=e.target.value.trim();renderJobs();switchTab("jobs");});
+document.getElementById("modalMask").addEventListener("click",e=>{if(e.target.id==="modalMask")closeModal();});
+document.getElementById("tabbarMerchant").style.display="none";
+renderAll();
+</script>
+</body>
+</html>
